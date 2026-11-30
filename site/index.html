@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Onde faltam creches no Rio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cobertura de creches e vagas que faltam para crianças de 0 a 3 anos em cada bairro do município do Rio de Janeiro. Censo 2022 (IBGE) e Censo Escolar (INEP).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: relatório em coluna de leitura (~68ch) com o mapa e os gráficos saindo para a largura de 1180px. */
+:root {
+  --bg: #f2f4f3;
+  --surface: #fbfcfb;
+  --ink: #15212a;
+  --ink-2: #44515a;
+  --muted: #6f7b82;
+  --line: #d8dedf;
+  --accent: #0d6670;
+  --accent-soft: #dcebec;
+
+  /* Cobertura x meta do PNE: divergente, vermelho abaixo, azul acima, cinza perto da meta */
+  --neg3: #b2182b; --neg2: #d6604d; --neg1: #f2a68a;
+  --mid: #dcdad5;
+  --pos1: #9dc8e0; --pos2: #4a93c4; --pos3: #1f5f9e;
+  /* Vagas que faltam: sequencial de um só tom */
+  --seq0: #dcdad5; --seq1: #f6c7b2; --seq2: #ea8f72; --seq3: #d0503f; --seq4: #9b1c28;
+  --sel: #15212a;
+
+  --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --step--1: 0.8125rem; --step-0: 1rem; --step-1: 1.1875rem; --step-2: 1.5rem;
+  --step-3: 2rem; --step-4: clamp(2.25rem, 5vw, 3.5rem);
+  --radius: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11171b; --surface: #172026; --ink: #e7ecec; --ink-2: #b3bec2; --muted: #85929a;
+    --line: #2a353b; --accent: #5cb8c2; --accent-soft: #1d3438;
+    --neg3: #e8604f; --neg2: #b0473c; --neg1: #6d3631; --mid: #384045;
+    --pos1: #2b4d6b; --pos2: #3c7bb0; --pos3: #74ade2;
+    --seq0: #384045; --seq1: #5a302c; --seq2: #8e3d34; --seq3: #c9503f; --seq4: #f2826a;
+    --sel: #f3f6f6;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11171b; --surface: #172026; --ink: #e7ecec; --ink-2: #b3bec2; --muted: #85929a;
+  --line: #2a353b; --accent: #5cb8c2; --accent-soft: #1d3438;
+  --neg3: #e8604f; --neg2: #b0473c; --neg1: #6d3631; --mid: #384045;
+  --pos1: #2b4d6b; --pos2: #3c7bb0; --pos3: #74ade2;
+  --seq0: #384045; --seq1: #5a302c; --seq2: #8e3d34; --seq3: #c9503f; --seq4: #f2826a;
+  --sel: #f3f6f6;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 400 var(--step-0)/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1180px; margin: 0 auto; }
+.col { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: var(--step-4); line-height: 1.05; font-weight: 700; }
+h2 { font-size: var(--step-3); line-height: 1.15; font-weight: 700; }
+h3 { font-size: var(--step-1); line-height: 1.3; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font: 500 var(--step--1)/1.4 var(--f-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.note { font: 400 var(--step--1)/1.5 var(--f-mono); color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+
+header.top { padding-block: 56px 32px; display: grid; gap: 20px; }
+header.top .lede { font-size: var(--step-1); line-height: 1.55; color: var(--ink-2); max-width: 62ch; }
+header.top .lede strong { color: var(--ink); font-weight: 600; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line);
+  border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-block: 8px 0; }
+.tile { background: var(--surface); padding: 18px 20px 20px; display: grid; gap: 6px; align-content: start; }
+.tile .v { font: 600 var(--step-3)/1.05 var(--f-body); letter-spacing: -0.02em; }
+.tile .v.alerta { color: var(--neg3); }
+.tile .k { color: var(--ink-2); font-size: var(--step--1); line-height: 1.45; }
+
+section { padding-block: 56px 8px; display: grid; gap: 20px; }
+section > .col { display: grid; gap: 14px; }
+section .col p { color: var(--ink-2); }
+section .col p strong { color: var(--ink); font-weight: 600; }
+
+/* Controles */
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--surface); }
+.seg button { font: 500 var(--step--1)/1 var(--f-body); color: var(--ink-2); background: none; border: 0;
+  padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: var(--step--1); color: var(--ink-2); cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.busca { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.busca label { font-size: var(--step--1); color: var(--ink-2); }
+input[type="search"] { font: 400 var(--step--1)/1 var(--f-body); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 9px 12px; width: 15rem; max-width: 100%; }
+
+/* Mapa + painel */
+.mapgrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.mapbox { position: relative; padding: 12px; border-right: 1px solid var(--line); }
+#mapa { display: block; width: 100%; height: auto; }
+#mapa path.b { stroke: var(--surface); stroke-width: 0.6; cursor: pointer; vector-effect: non-scaling-stroke; }
+#mapa path.b:hover { stroke: var(--ink); stroke-width: 1.2; }
+#mapa path.sel { stroke: var(--sel); stroke-width: 2.4; }
+.legend { display: grid; gap: 6px; padding: 4px 4px 0; }
+.legend .t { font-size: var(--step--1); color: var(--ink-2); font-weight: 500; }
+.legend .sw { display: flex; flex-wrap: wrap; gap: 4px 2px; }
+.legend .sw span { display: grid; gap: 4px; font: 400 0.75rem/1.2 var(--f-mono); color: var(--muted); min-width: 64px; flex: 1 1 64px; }
+.legend .sw i { display: block; height: 10px; border-radius: 2px; }
+
+.painel { padding: 20px; display: grid; gap: 16px; align-content: start; }
+.painel .nome { font: 700 var(--step-2)/1.15 var(--f-display); }
+.painel .loc { font-size: var(--step--1); color: var(--muted); }
+.painel .big { display: grid; gap: 8px; }
+.painel .big .v { font: 600 2.5rem/1 var(--f-body); letter-spacing: -0.02em; }
+.painel .big .k { font-size: var(--step--1); color: var(--ink-2); }
+.meter { position: relative; height: 8px; background: var(--mid); border-radius: 4px; }
+.meter > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+.meter > b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.meter-scale { display: flex; justify-content: space-between; font: 400 0.75rem/1 var(--f-mono); color: var(--muted); }
+dl.rows { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; font-size: var(--step--1); }
+dl.rows dt { color: var(--ink-2); }
+dl.rows dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+dl.rows .sub { padding-left: 12px; color: var(--muted); }
+dl.rows .sub + dd { color: var(--muted); font-weight: 400; }
+dl.rows .top { border-top: 1px solid var(--line); padding-top: 9px; margin-top: 2px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 500; line-height: 1;
+  padding: 6px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); justify-self: start; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.chip.prio { border-color: var(--neg3); color: var(--ink); }
+.chip.prio i { background: var(--neg3); }
+
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); padding: 8px 10px;
+  border-radius: 4px; font-size: 0.8125rem; line-height: 1.4; max-width: 240px; z-index: 5; }
+.tip b { font-weight: 600; }
+.tip .r { color: color-mix(in srgb, var(--bg) 72%, transparent); }
+
+/* Ranking */
+.rank { display: grid; gap: 2px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 8px; }
+.rank button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1.6rem minmax(9rem, 14rem) minmax(0, 1fr) 5.5rem;
+  align-items: center; gap: 12px; padding: 7px 8px; border-radius: 4px; cursor: pointer; font-size: var(--step--1); }
+.rank button:hover, .rank button:focus-visible { background: var(--accent-soft); }
+.rank button[aria-current="true"] { background: var(--accent-soft); }
+.rank .pos { color: var(--muted); font-family: var(--f-mono); font-size: 0.75rem; text-align: right; }
+.rank .n b { font-weight: 600; display: block; }
+.rank .n span { color: var(--muted); font-size: 0.75rem; }
+.rank .bar { height: 14px; position: relative; }
+.rank .bar i { position: absolute; inset: 0 auto 0 0; background: var(--neg3); border-radius: 0 4px 4px 0; }
+.rank .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* Dispersão */
+.fig { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; position: relative; }
+#disp { display: block; width: 100%; height: auto; }
+#disp text { font: 400 11px var(--f-mono); fill: var(--muted); }
+#disp .grid line { stroke: var(--line); }
+#disp .ref { stroke: var(--ink-2); stroke-width: 1; }
+#disp .reflabel { fill: var(--ink-2); font-weight: 500; }
+#disp circle.pt { stroke: var(--surface); stroke-width: 1.5; }
+#disp circle.pt.prio { fill: var(--neg3); }
+#disp circle.pt.outro { fill: var(--muted); fill-opacity: 0.55; }
+#disp circle.pt.on { stroke: var(--sel); stroke-width: 2.4; }
+#disp .qlabel { fill: var(--neg3); font-weight: 500; }
+.leg-inline { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--step--1); color: var(--ink-2); }
+.leg-inline span { display: inline-flex; align-items: center; gap: 7px; }
+.leg-inline i { width: 10px; height: 10px; border-radius: 50%; }
+
+/* AP */
+.aps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.ap { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; display: grid; gap: 10px; align-content: start; }
+.ap .nm { font-weight: 600; font-size: var(--step--1); line-height: 1.3; }
+.ap .nm span { display: block; font: 400 0.75rem/1.3 var(--f-mono); color: var(--muted); }
+.ap .v { font: 600 var(--step-2)/1 var(--f-body); }
+.ap .k { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+
+/* Tabela */
+.tablebox { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow-x: auto; max-height: 560px; overflow-y: auto; }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); min-width: 820px; }
+thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; text-align: right; font-weight: 600; color: var(--ink-2);
+  border-bottom: 1px solid var(--line); padding: 0; white-space: nowrap; }
+thead th:nth-child(-n+3) { text-align: left; }
+thead th button { all: unset; cursor: pointer; display: block; padding: 10px 12px; }
+thead th button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+thead th[aria-sort] button::after { content: " ↓"; color: var(--accent); }
+thead th[aria-sort="ascending"] button::after { content: " ↑"; }
+tbody td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tbody td:nth-child(-n+3) { text-align: left; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--accent-soft); }
+tbody tr[aria-selected="true"] { background: var(--accent-soft); }
+td .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+
+/* Metodologia */
+.metodo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 48px; }
+.metodo > div { display: grid; gap: 10px; align-content: start; }
+.metodo p, .metodo li { color: var(--ink-2); font-size: 0.9375rem; }
+.metodo ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; }
+.formula { font: 400 0.875rem/1.6 var(--f-mono); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; color: var(--ink); }
+
+footer { padding-block: 64px 48px; color: var(--muted); font-size: var(--step--1); display: grid; gap: 6px; border-top: 1px solid var(--line); margin-top: 56px; }
+
+@media (max-width: 900px) {
+  .mapgrid { grid-template-columns: 1fr; }
+  .mapbox { border-right: 0; border-bottom: 1px solid var(--line); }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .aps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metodo { grid-template-columns: 1fr; }
+  .busca { margin-left: 0; }
+}
+@media (max-width: 520px) {
+  header.top { padding-block: 32px 24px; }
+  .rank button { grid-template-columns: 1.4rem minmax(0, 1fr) 4.5rem; }
+  .rank .bar { grid-column: 2 / -1; grid-row: 2; }
+  .aps { grid-template-columns: 1fr; }
+  .tile .v { font-size: var(--step-2); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #mapa path.b { transition: fill 200ms ease; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Município do Rio de Janeiro · Censo 2022 + Censo Escolar <span data-k="ano"></span></p>
+    <h1>Onde faltam creches no Rio</h1>
+    <p class="lede" id="lede"></p>
+    <div class="tiles" id="tiles"></div>
+    <p class="note" id="nota-topo"></p>
+  </header>
+
+  <section id="mapa-sec" aria-labelledby="h-mapa">
+    <div class="col">
+      <h2 id="h-mapa">Cobertura de creche em cada bairro</h2>
+      <p id="txt-mapa"></p>
+    </div>
+    <div class="controls" role="group" aria-label="Opções do mapa">
+      <div class="seg" role="group" aria-label="Indicador">
+        <button type="button" id="m-cob" aria-pressed="true">Cobertura</button>
+        <button type="button" id="m-def" aria-pressed="false">Vagas que faltam</button>
+      </div>
+      <label class="check" for="so-gratis"><input type="checkbox" id="so-gratis"> Contar só vagas gratuitas (públicas e conveniadas)</label>
+      <div class="busca">
+        <label for="busca">Bairro</label>
+        <input type="search" id="busca" list="lista-bairros" placeholder="Digite o nome" autocomplete="off">
+        <datalist id="lista-bairros"></datalist>
+      </div>
+    </div>
+    <div class="mapgrid">
+      <div class="mapbox">
+        <svg id="mapa" role="img" aria-label="Mapa dos bairros do Rio coloridos pelo indicador selecionado"></svg>
+        <div class="legend" id="legenda"></div>
+        <div class="tip" id="tip-mapa" hidden></div>
+      </div>
+      <aside class="painel" id="painel" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-rank">
+    <div class="col">
+      <h2 id="h-rank">Os 15 bairros onde mais faltam vagas</h2>
+      <p id="txt-rank"></p>
+    </div>
+    <div class="rank" id="rank"></div>
+  </section>
+
+  <section aria-labelledby="h-disp">
+    <div class="col">
+      <h2 id="h-disp">Renda e cobertura</h2>
+      <p id="txt-disp"></p>
+    </div>
+    <div class="fig">
+      <div class="leg-inline" id="leg-disp"></div>
+      <svg id="disp" role="img" aria-label="Gráfico de dispersão: renda mediana do bairro no eixo horizontal, cobertura de creche no eixo vertical"></svg>
+      <div class="tip" id="tip-disp" hidden></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-ap">
+    <div class="col">
+      <h2 id="h-ap">Por Área de Planejamento</h2>
+      <p id="txt-ap"></p>
+    </div>
+    <div class="aps" id="aps"></div>
+  </section>
+
+  <section aria-labelledby="h-tab">
+    <div class="col">
+      <h2 id="h-tab">Todos os bairros</h2>
+      <p>Clique no título de uma coluna para ordenar e numa linha para ver o bairro no mapa. A busca acima do mapa também filtra esta tabela.</p>
+    </div>
+    <div class="tablebox">
+      <table id="tabela">
+        <thead><tr></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-met">
+    <div class="col">
+      <h2 id="h-met">Como os números foram calculados</h2>
+    </div>
+    <div class="metodo" id="metodo"></div>
+  </section>
+
+  <footer id="rodape"></footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="data/dados.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

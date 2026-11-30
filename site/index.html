@@ -186,6 +186,38 @@ dl.rows .top { border-top: 1px solid var(--line); padding-top: 9px; margin-top: 
 .ap .v { font: 600 var(--step-2)/1 var(--f-body); }
 .ap .k { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
 
+/* Como resolver */
+.caminhos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.caminho { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 18px 20px 20px;
+  display: grid; gap: 8px; align-content: start; }
+.caminho .num { font: 500 0.75rem/1 var(--f-mono); color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.caminho .v { font: 600 var(--step-3)/1.05 var(--f-body); letter-spacing: -0.02em; }
+.caminho .k { color: var(--ink-2); font-size: var(--step--1); line-height: 1.5; }
+section > .sub-col { margin-top: 20px; }
+.sim { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px 18px; display: grid; gap: 14px; }
+.sim-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.sim .lbl { font-size: var(--step--1); color: var(--ink-2); font-weight: 500; min-width: 11rem; }
+#qtd { flex: 1 1 220px; min-width: 0; accent-color: var(--accent); height: 28px; cursor: pointer; }
+#qtd-v { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 7.5rem; text-align: right; }
+.preset { font: 500 var(--step--1)/1 var(--f-body); color: var(--ink-2); background: none; border: 1px solid var(--line);
+  border-radius: 999px; padding: 8px 13px; cursor: pointer; }
+.preset:hover { background: var(--accent-soft); color: var(--ink); }
+#mapa-plano { display: block; width: 100%; height: auto; }
+#mapa-plano path { stroke: var(--surface); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+#mapa-plano path:hover { stroke: var(--ink); stroke-width: 1.2; }
+.lista-plano { max-height: 620px; overflow-y: auto; }
+.lista-plano .cab { display: flex; justify-content: space-between; font: 500 0.75rem/1 var(--f-mono); color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.04em; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.lista-plano ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.lista-plano li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0;
+  border-bottom: 1px solid var(--line); font-size: var(--step--1); }
+.lista-plano li b { font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.lista-plano li span span { display: block; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.lista-plano li .k { font-weight: 600; font-variant-numeric: tabular-nums; }
+.lista-plano .pd { width: 7px; height: 7px; border-radius: 50%; background: var(--neg3); flex: none; }
+.lista-plano .pd.off { background: transparent; }
+.lista-plano .rodape-l { font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+
 /* Tabela */
 .tablebox { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow-x: auto; max-height: 560px; overflow-y: auto; }
 table { border-collapse: collapse; width: 100%; font-size: var(--step--1); min-width: 820px; }
@@ -219,6 +251,8 @@ footer { padding-block: 64px 48px; color: var(--muted); font-size: var(--step--1
   .aps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .metodo { grid-template-columns: 1fr; }
   .busca { margin-left: 0; }
+  .caminhos { grid-template-columns: 1fr; }
+  .lista-plano { max-height: 380px; }
 }
 @media (max-width: 520px) {
   header.top { padding-block: 32px 24px; }
@@ -226,6 +260,9 @@ footer { padding-block: 64px 48px; color: var(--muted); font-size: var(--step--1
   .rank .bar { grid-column: 2 / -1; grid-row: 2; }
   .aps { grid-template-columns: 1fr; }
   .tile .v { font-size: var(--step-2); }
+  #cap { display: flex; width: 100%; }
+  #cap button { flex: 1; padding: 8px 6px; white-space: nowrap; }
+  #qtd-v { min-width: 0; text-align: left; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #mapa path.b { transition: fill 200ms ease; }
@@ -296,6 +333,45 @@ footer { padding-block: 64px 48px; color: var(--muted); font-size: var(--step--1
       <p id="txt-ap"></p>
     </div>
     <div class="aps" id="aps"></div>
+  </section>
+
+  <section aria-labelledby="h-plano">
+    <div class="col">
+      <h2 id="h-plano">Como resolver</h2>
+      <p id="txt-plano"></p>
+    </div>
+    <div class="caminhos" id="caminhos"></div>
+
+    <div class="col sub-col">
+      <h3>Simule um plano</h3>
+      <p>Escolha o tamanho das creches e quantas abrir. Cada creche nova vai para o bairro onde faltam mais vagas naquele momento, começando pelos bairros prioritários. Um bairro deixa de receber creches quando falta menos de meia creche para a meta.</p>
+    </div>
+    <div class="sim" role="group" aria-label="Simulador de creches novas">
+      <div class="sim-row">
+        <span class="lbl" id="lbl-cap">Tamanho de cada creche</span>
+        <div class="seg" id="cap" role="group" aria-labelledby="lbl-cap"></div>
+      </div>
+      <div class="sim-row">
+        <label class="lbl" for="qtd">Quantas creches abrir</label>
+        <input type="range" id="qtd" min="0" max="1" step="1" value="0">
+        <output id="qtd-v" for="qtd"></output>
+      </div>
+      <div class="sim-row">
+        <span class="lbl">Atalhos</span>
+        <button type="button" class="preset" id="pre-prio"></button>
+        <button type="button" class="preset" id="pre-tudo"></button>
+        <button type="button" class="preset" id="pre-zero">Nenhuma</button>
+      </div>
+    </div>
+    <div class="tiles" id="sim-stats" aria-live="polite"></div>
+    <div class="mapgrid">
+      <div class="mapbox">
+        <svg id="mapa-plano" role="img" aria-label="Mapa dos bairros que recebem creches novas no plano simulado"></svg>
+        <div class="legend" id="leg-plano"></div>
+        <div class="tip" id="tip-plano" hidden></div>
+      </div>
+      <aside class="painel lista-plano" id="lista-plano"></aside>
+    </div>
   </section>
 
   <section aria-labelledby="h-tab">

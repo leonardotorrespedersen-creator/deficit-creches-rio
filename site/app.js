@@ -65,7 +65,7 @@
     el("tiles").innerHTML = [
       [pct(T.cob_municipio, 1), `das ${n(T.cri)} crianças de 0 a 3 anos do município estão matriculadas em creche. A meta é ${pct(META)}.`, ""],
       [n(T.def_bairros), `vagas faltam nos ${T.n_abaixo} bairros abaixo da meta`, "alerta"],
-      [pct(T.def_prio / T.def_bairros), `dessas vagas faltam em bairros com renda mediana abaixo de ${brl(T.renda_ref)}`, ""],
+      [pct(T.def_prio / T.def_bairros), `dessas vagas faltam em bairros com renda mediana de até ${brl(T.renda_ref)}`, ""],
       [top3.map((b) => b.nome).join(", "), "são os bairros onde faltam mais vagas", ""],
     ]
       .map(([v, k, c]) => `<div class="tile"><span class="v ${c}">${v}</span><span class="k">${k}</span></div>`)
@@ -85,7 +85,7 @@
     el("txt-disp").innerHTML =
       `Cada círculo é um bairro, com área proporcional ao número de crianças de 0 a 3 anos. ` +
       `Em vermelho, os <strong>${T.n_prio} bairros</strong> que estão abaixo da meta e têm renda mediana do responsável pelo domicílio ` +
-      `abaixo da mediana entre os bairros (${brl(T.renda_ref)}). Juntos, somam <strong>${n(T.def_prio)} vagas</strong> que faltam.`;
+      `de até ${brl(T.renda_ref)}, a mediana entre os bairros. Juntos, somam <strong>${n(T.def_prio)} vagas</strong> que faltam.`;
     el("txt-ap").innerHTML =
       `As cinco Áreas de Planejamento agrupam os bairros da cidade. A cobertura aqui soma todas as matrículas e crianças da área, ` +
       `o que reduz o efeito de famílias que usam creche num bairro vizinho.`;
@@ -98,7 +98,7 @@
   const H = Math.ceil(path.bounds(D.geo)[1][1]) + 2;
   const svg = d3.select("#mapa").attr("viewBox", `0 0 ${W} ${H}`);
   const tipMapa = el("tip-mapa");
-  const mapbox = document.querySelector(".mapbox");
+  const mapbox = el("mapa").parentNode;
 
   const paths = svg
     .append("g")
@@ -226,7 +226,7 @@
     dsvg.append("text").attr("class", "reflabel").attr("x", x(T.renda_ref) + 6).attr("y", M.t + 10)
       .text(`Mediana entre bairros: ${brl(T.renda_ref)}`);
     dsvg.append("text").attr("class", "qlabel").attr("x", M.l + 8).attr("y", DH - M.b - 10)
-      .text("Abaixo da meta e com renda abaixo da mediana");
+      .text("Abaixo da meta e com renda até a mediana");
 
     const ord = [...dadosDisp].sort((a, b) => b.cri - a.cri);
     pontos = dsvg.append("g").selectAll("circle").data(ord).join("circle")
@@ -237,7 +237,7 @@
     marcarDisp();
 
     el("leg-disp").innerHTML =
-      `<span><i style="background:var(--neg3)"></i>Abaixo da meta e renda abaixo da mediana</span>` +
+      `<span><i style="background:var(--neg3)"></i>Abaixo da meta e renda até a mediana</span>` +
       `<span><i style="background:var(--muted);opacity:.55"></i>Demais bairros</span>` +
       (d3.max(D.bairros, cobDe) > yMax ? `<span class="note">Bairros acima de ${pct(yMax)} aparecem no topo do gráfico.</span>` : "");
   }
@@ -283,6 +283,180 @@
       })
       .join("");
   }
+
+  /* ---------- como resolver ---------- */
+  const CAP = D.capacidade;
+  const TAMANHOS = [
+    { v: CAP.p25, rot: "Pequena" },
+    { v: CAP.mediana, rot: "Típica" },
+    { v: CAP.p75, rot: "Grande" },
+  ];
+  const sim = { cap: CAP.mediana, qtd: 0 };
+  const planos = new Map();
+
+  // Ordem de abertura: cada creche vai para o bairro onde faltam mais vagas naquele momento,
+  // primeiro entre os prioritários. Um bairro deixa de receber creches quando falta menos de meia creche.
+  function plano(cap) {
+    if (planos.has(cap)) return planos.get(cap);
+    const resto = new Map(D.bairros.filter((b) => b.def > 0).map((b) => [b.id, b.def]));
+    const ordem = [];
+    for (;;) {
+      let melhor = null;
+      for (const [id, r] of resto) {
+        if (r < cap / 2) continue;
+        const b = byId.get(id);
+        if (!melhor || (b.prio && !melhor.prio) || (b.prio === melhor.prio && r > resto.get(melhor.id))) melhor = b;
+      }
+      if (!melhor) break;
+      ordem.push(melhor.id);
+      resto.set(melhor.id, resto.get(melhor.id) - cap);
+    }
+    const p = { ordem, nPrio: ordem.filter((id) => byId.get(id).prio).length };
+    planos.set(cap, p);
+    return p;
+  }
+
+  function resultado(cap, qtd) {
+    const novas = new Map();
+    for (const id of plano(cap).ordem.slice(0, qtd)) novas.set(id, (novas.get(id) || 0) + 1);
+    let cobertas = 0, chegam = 0, matPrio = 0, criPrio = 0, vagasPrio = 0;
+    for (const b of D.bairros) {
+      const v = (novas.get(b.id) || 0) * cap;
+      cobertas += Math.min(v, b.def);
+      if (b.def > 0 && v >= b.def) chegam++;
+      if (b.prio) { matPrio += b.mat; criPrio += b.cri; vagasPrio += v; }
+    }
+    return { novas, cobertas, chegam, prioAntes: matPrio / criPrio, prioDepois: (matPrio + vagasPrio) / criPrio };
+  }
+  const cobDepois = (b, k) => (b.mat + k * sim.cap) / b.cri;
+
+  function caminhos() {
+    const cap = sim.cap;
+    const p = plano(cap);
+    const tudo = resultado(cap, p.ordem.length);
+    const faltaDepois = (b) => b.def - (tudo.novas.get(b.id) || 0) * cap;
+    const resto = D.bairros.filter((b) => b.def > 0 && faltaDepois(b) > 0);
+    const sobra = resto.reduce((s, b) => s + faltaDepois(b), 0);
+    // bairros de renda até a mediana que só batem a meta somando as vagas pagas
+    const conv = D.bairros
+      .filter((b) => b.def === 0 && b.defg > 0 && b.priv > 0 && b.renda <= T.renda_ref)
+      .sort((a, b) => b.defg - a.defg);
+    const vConv = conv.reduce((s, b) => s + Math.min(b.defg, b.priv), 0);
+
+    el("txt-plano").innerHTML =
+      `Faltam <strong>${n(T.def_bairros)} vagas</strong> nos ${T.n_abaixo} bairros abaixo da meta. É o equivalente a cerca de ` +
+      `<strong>${n(Math.round(T.def_bairros / CAP.mediana))} creches</strong> do tamanho típico da rede pública. ` +
+      `Os dois primeiros caminhos abaixo fecham esse déficit. O terceiro amplia o acesso gratuito onde as vagas já existem, mas são pagas.`;
+    el("caminhos").innerHTML = [
+      ["Caminho 1", "Abrir creches novas", `${n(p.ordem.length)} creches`,
+        `de ${cap} vagas cada cobrem ${pct(tudo.cobertas / T.def_bairros)} das vagas que faltam, em ${tudo.novas.size} bairros. ` +
+        `${n(p.nPrio)} delas ficam nos bairros prioritários.`],
+      ["Caminho 2", "Ampliar o que já existe", `${n(sobra)} vagas`,
+        `restantes, em ${resto.length} bairros onde falta menos de meia creche. Turmas a mais em unidades que já funcionam, ` +
+        `ou convênios com creches do próprio bairro, dão conta.`],
+      ["Caminho 3", "Conveniar vagas particulares", `${n(vConv)} vagas`,
+        `gratuitas a mais em ${conv.length} bairros com renda mediana de até ${brl(T.renda_ref)} que já batem a meta somando as creches ` +
+        `particulares${conv.length ? `, como ${conv[0].nome}` : ""}. O convênio torna gratuitas vagas que já existem.`],
+    ]
+      .map(([num, tit, v, k]) => `<div class="caminho"><span class="num">${num}</span><h3>${tit}</h3><span class="v">${v}</span><span class="k">${k}</span></div>`)
+      .join("");
+  }
+
+  const qtdIn = el("qtd");
+  const svgPlano = d3.select("#mapa-plano").attr("viewBox", `0 0 ${W} ${H}`);
+  const tipPlano = el("tip-plano");
+  const boxPlano = el("mapa-plano").parentNode;
+  const CLASSES_PLANO = [
+    { cor: "line", rot: "já na meta" },
+    { cor: "neg1", rot: "abaixo da meta, sem creche nova" },
+    { cor: "pos1", rot: "1 ou 2 creches" },
+    { cor: "pos2", rot: "3 a 9 creches" },
+    { cor: "pos3", rot: "10 ou mais" },
+  ];
+  const classePlano = (b, k) => (k >= 10 ? 4 : k >= 3 ? 3 : k >= 1 ? 2 : b.def > 0 ? 1 : 0);
+  let resAtual = null;
+
+  const pathsPlano = svgPlano
+    .append("g")
+    .selectAll("path")
+    .data(D.geo.features)
+    .join("path")
+    .attr("d", path)
+    .on("mousemove", (ev, f) => {
+      const b = byId.get(f.properties.id);
+      const k = resAtual.novas.get(b.id) || 0;
+      const linha = k
+        ? `${k} creche${k > 1 ? "s" : ""} nova${k > 1 ? "s" : ""} · cobertura ${pct(b.cob)} → ${pct(cobDepois(b, k))}`
+        : b.def > 0
+          ? `Sem creche nova · faltam ${n(b.def)} vagas · cobertura ${pct(b.cob)}`
+          : `Já na meta · cobertura ${pct(b.cob)}`;
+      tipPlano.innerHTML = `<b>${b.nome}</b><br>${linha}`;
+      tipPlano.hidden = false;
+      const [x, y] = d3.pointer(ev, boxPlano);
+      tipPlano.style.left = Math.min(x + 14, boxPlano.clientWidth - tipPlano.offsetWidth - 8) + "px";
+      tipPlano.style.top = y + 14 + "px";
+    })
+    .on("mouseleave", () => (tipPlano.hidden = true));
+  el("leg-plano").innerHTML =
+    `<span class="t">Creches novas por bairro no plano simulado</span><div class="sw">` +
+    CLASSES_PLANO.map((c) => `<span><i style="background:var(--${c.cor})"></i>${c.rot}</span>`).join("") +
+    `</div>`;
+
+  function simular() {
+    const cap = sim.cap;
+    const p = plano(cap);
+    const r = (resAtual = resultado(cap, sim.qtd));
+    qtdIn.max = p.ordem.length;
+    qtdIn.value = sim.qtd;
+    const rotQtd = `${n(sim.qtd)} creche${sim.qtd === 1 ? "" : "s"}`;
+    el("qtd-v").textContent = rotQtd;
+    qtdIn.setAttribute("aria-valuetext", rotQtd);
+    document.querySelectorAll("#cap button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.v === cap));
+    el("pre-prio").textContent = `Bairros prioritários (${n(p.nPrio)})`;
+    el("pre-tudo").textContent = `Todo o déficit (${n(p.ordem.length)})`;
+
+    const naMeta = T.n_bairros - T.n_abaixo;
+    el("sim-stats").innerHTML = [
+      [n(sim.qtd * cap), `vagas novas em ${rotQtd} de ${cap} vagas`],
+      [pct(r.cobertas / T.def_bairros), `das ${n(T.def_bairros)} vagas que faltam nos bairros abaixo da meta`],
+      [`${naMeta} → ${naMeta + r.chegam}`, `bairros na meta, de ${T.n_bairros}`],
+      [`${pct(r.prioAntes)} → ${pct(r.prioDepois)}`, `cobertura nos ${T.n_prio} bairros prioritários`],
+    ]
+      .map(([v, k]) => `<div class="tile"><span class="v">${v}</span><span class="k">${k}</span></div>`)
+      .join("");
+
+    pathsPlano.style("fill", (f) => {
+      const b = byId.get(f.properties.id);
+      return `var(--${CLASSES_PLANO[classePlano(b, r.novas.get(b.id) || 0)].cor})`;
+    });
+
+    const linhas = [...r.novas]
+      .map(([id, k]) => ({ b: byId.get(id), k }))
+      .sort((a, b) => b.k - a.k || a.b.nome.localeCompare(b.b.nome, "pt-BR"));
+    el("lista-plano").innerHTML =
+      `<div><div class="nome">Onde abrir</div><div class="loc">${linhas.length} bairro${linhas.length === 1 ? "" : "s"} recebe${linhas.length === 1 ? "" : "m"} creches novas</div></div>` +
+      (linhas.length
+        ? `<div><div class="cab"><span>Bairro</span><span>Creches</span></div><ol>` +
+          linhas
+            .map(({ b, k }) => `<li><span><b><i class="pd ${b.prio ? "" : "off"}"></i>${b.nome}</b><span>cobertura ${pct(b.cob)} → ${pct(cobDepois(b, k))}</span></span><span class="k">${k}</span></li>`)
+            .join("") +
+          `</ol></div><div class="rodape-l"><i class="pd"></i>bairro prioritário</div>`
+        : `<p class="loc">Arraste o controle para abrir creches.</p>`);
+  }
+
+  el("cap").innerHTML = TAMANHOS.map((t) => `<button type="button" data-v="${t.v}" aria-pressed="false">${t.rot} · ${t.v}</button>`).join("");
+  el("cap").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("button[data-v]");
+    if (!btn) return;
+    sim.cap = +btn.dataset.v;
+    sim.qtd = plano(sim.cap).nPrio;
+    caminhos();
+    simular();
+  });
+  qtdIn.addEventListener("input", () => { sim.qtd = +qtdIn.value; simular(); });
+  el("pre-prio").addEventListener("click", () => { sim.qtd = plano(sim.cap).nPrio; simular(); });
+  el("pre-tudo").addEventListener("click", () => { sim.qtd = plano(sim.cap).ordem.length; simular(); });
+  el("pre-zero").addEventListener("click", () => { sim.qtd = 0; simular(); });
 
   /* ---------- tabela ---------- */
   const COLS = [
@@ -347,7 +521,8 @@
         <h3>Cálculos</h3>
         <div class="formula">cobertura = matrículas em creche no bairro ÷ crianças de 0 a 3 anos do bairro<br>vagas que faltam = máx(0, ${pct(META)} × crianças − matrículas)</div>
         <p>A meta de ${pct(META)} é a Meta 1 do Plano Nacional de Educação (Lei 13.005/2014). "Vagas gratuitas" somam a rede pública e as creches privadas conveniadas com o poder público.</p>
-        <p>Um bairro é marcado como prioritário quando está abaixo da meta e sua renda mediana fica abaixo da mediana entre os ${T.n_bairros} bairros.</p>
+        <p>Um bairro é marcado como prioritário quando está abaixo da meta e sua renda mediana fica igual ou abaixo da mediana entre os ${T.n_bairros} bairros.</p>
+        <p>No simulador, uma creche típica tem ${CAP.mediana} vagas: a mediana de matrículas de creche nas ${CAP.n} unidades da rede pública. As opções pequena (${CAP.p25}) e grande (${CAP.p75}) são o primeiro e o terceiro quartis.</p>
       </div>
       <div>
         <h3>Como cada creche foi localizada</h3>
@@ -363,11 +538,6 @@
           <li>Endereços de escolas em favelas costumam citar o bairro vizinho (Bonsucesso em vez de Maré, por exemplo). Para creches privadas e conveniadas, isso pode subestimar a oferta em favelas que são bairros oficiais.</li>
           <li>Cobertura mede vagas ocupadas, não a procura. Não inclui a fila de espera da rede municipal.</li>
         </ul>
-      </div>
-      <div>
-        <h3>Reprodutibilidade</h3>
-        <p>Todo o processamento é feito por scripts em Python, do download dos dados oficiais até este site. Os indicadores por bairro e a lista de creches por escola estão em CSV no <a href="https://github.com/leonardotorrespedersen-creator/deficit-creches-rio">repositório do projeto</a>.</p>
-        <p class="note">Dados gerados em ${D.gerado_em}.</p>
       </div>`;
     el("rodape").innerHTML = `<span>Onde faltam creches no Rio · análise independente com dados públicos do IBGE, do INEP e da Prefeitura do Rio.</span>`;
   }
@@ -413,4 +583,7 @@
   metodo();
   st.sel = [...D.bairros].sort((a, b) => b.def - a.def)[0].id;
   tudo();
+  sim.qtd = plano(sim.cap).nPrio;
+  caminhos();
+  simular();
 })();

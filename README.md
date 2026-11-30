@@ -2,15 +2,25 @@
 
 Análise da oferta de creches para crianças de 0 a 3 anos em cada um dos 162 bairros do município do Rio de Janeiro, comparada com a meta do Plano Nacional de Educação: matricular em creche pelo menos 50% das crianças dessa idade.
 
-O resultado é um site estático com mapa interativo, ranking de bairros, relação entre renda e cobertura, e uma tabela com todos os bairros. Tudo é gerado por scripts em Python a partir de dados oficiais.
+O resultado é um site estático com mapa interativo, ranking de bairros, relação entre renda e cobertura, um simulador de onde abrir creches novas e uma tabela com todos os bairros. Tudo é gerado por scripts em Python a partir de dados oficiais.
 
 ## Principais resultados
 
 - O município está **quase na meta**: 49,5% das 239.764 crianças de 0 a 3 anos estão matriculadas em creche (118.652 matrículas, Censo Escolar 2025).
 - Mas as vagas não estão onde as crianças moram: **86 dos 162 bairros** estão abaixo da meta, e neles faltam **19.276 vagas**.
-- **82% dessas vagas** faltam em bairros com renda mediana do responsável pelo domicílio abaixo de R$ 2.000.
+- **82% dessas vagas** faltam em bairros com renda mediana do responsável pelo domicílio de até R$ 2.000.
 - Jacarepaguá sozinho responde por 2.846 vagas (15% do total). Em seguida vêm Maré, Bangu, Guaratiba, Senador Camará, Rocinha, Itanhangá, Complexo do Alemão e Jacarezinho.
 - Considerando só vagas gratuitas (rede pública + conveniadas), a cobertura do município cai para 37%.
+
+## Como resolver
+
+O site traz três caminhos calculados com os dados e um simulador de onde abrir creches:
+
+1. **Abrir creches novas:** 202 creches do tamanho típico da rede pública (94 vagas, a mediana das unidades) cobrem 94% do déficit, em 68 bairros. 168 delas ficam nos bairros prioritários.
+2. **Ampliar o que já existe:** as 1.118 vagas restantes estão em bairros onde falta menos de meia creche. Turmas a mais ou convênios dão conta.
+3. **Conveniar vagas particulares:** em 9 bairros com renda mediana de até R$ 2.000 que só batem a meta somando as creches pagas (Campo Grande é o maior), convênios tornariam gratuitas cerca de 2.000 vagas que já existem.
+
+No simulador, cada creche vai para o bairro onde faltam mais vagas naquele momento, primeiro entre os prioritários. Um bairro deixa de receber creches quando falta menos de meia creche para a meta.
 
 ## Como cada creche foi localizada
 
@@ -41,7 +51,7 @@ Na rede municipal, onde há as duas fontes, o bairro do endereço coincide com o
 - **Cobertura** = matrículas em creche nas escolas do bairro ÷ crianças de 0 a 3 anos que moram no bairro.
 - **Vagas que faltam** = máx(0, 50% × crianças de 0 a 3 anos − matrículas em creche).
 - **Vagas gratuitas** = matrículas na rede pública + em creches privadas conveniadas com o poder público.
-- **Bairro prioritário** = cobertura abaixo de 50% **e** renda mediana do responsável abaixo da mediana entre os bairros.
+- **Bairro prioritário** = cobertura abaixo de 50% **e** renda mediana do responsável igual ou abaixo da mediana entre os bairros.
 
 ### Limites
 

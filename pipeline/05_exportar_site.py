@@ -106,12 +106,23 @@ def main() -> None:
         "renda_ref": arred(b.renda_mediana_resp.median()),
     }
 
+    # Tamanho de uma creche nova no simulador: matrículas de creche por unidade da rede pública hoje
+    escolas = pd.read_csv(PROCESSED / "creches_por_escola.csv")
+    pub = escolas.loc[escolas.rede == "publica", "matriculas_creche"]
+    capacidade = {
+        "n": int(len(pub)),
+        "p25": arred(pub.quantile(0.25)),
+        "mediana": arred(pub.median()),
+        "p75": arred(pub.quantile(0.75)),
+    }
+
     dados = {
         "gerado_em": date.today().isoformat(),
         "ano_censo_escolar": ANO_CENSO_ESCOLAR,
         "ano_censo_demografico": 2022,
         "meta": META_PNE,
         "fator_0a3": json.loads((INTERIM / "parametros.json").read_text())["fator_0a3"],
+        "capacidade": capacidade,
         "totais": totais,
         "aps": aps,
         "bairros": bairros,

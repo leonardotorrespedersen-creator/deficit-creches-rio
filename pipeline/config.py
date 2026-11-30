@@ -43,6 +43,11 @@ FONTES = {
     # INEP, Censo Escolar: microdados (escolas e matrículas)
     f"microdados_censo_escolar_{ANO_CENSO_ESCOLAR}_.zip":
         f"https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_{ANO_CENSO_ESCOLAR}_.zip",
+    # INEP, microdados 2024 e 2023: os últimos que trazem o endereço das escolas
+    "microdados_censo_escolar_2024.zip":
+        "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2024.zip",
+    "microdados_censo_escolar_2023.zip":
+        "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2023.zip",
     # Prefeitura do Rio (IPP/SME): bairros com RA/AP e unidades escolares municipais
     "rio_bairros_pcrj.geojson":
         f"{PCRJ_GEO}/Cartografia/Limites_administrativos/MapServer/4/query"

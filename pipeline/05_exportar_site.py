@@ -83,7 +83,16 @@ def main() -> None:
 
     cri, mat, grat = b.criancas_0a3.sum(), b.mat_total.sum(), b.mat_gratuita.sum()
     prio = b[b.prioridade]
+    oferta = json.loads((INTERIM / "oferta_resumo.json").read_text())
+    mat_inep = oferta["mat_inep_total"]
     totais = {
+        # município inteiro: todas as matrículas do INEP, inclusive as não localizadas num bairro
+        "mat_inep": mat_inep, "cob_municipio": arred(mat_inep / cri, 4),
+        "def_municipio_inep": arred(max(0, META_PNE * cri - mat_inep)),
+        "mat_nao_loc": oferta["mat_nao_localizadas"], "esc_nao_loc": oferta["escolas_nao_localizadas"],
+        "escolas": oferta["escolas_inep"],
+        "validacao": oferta["validacao_concordancia"], "validacao_n": oferta["validacao_n"],
+        # soma dos bairros: só matrículas localizadas
         "cri": arred(cri), "mat": arred(mat), "grat": arred(grat),
         "pub": arred(b.mat_publica.sum()), "conv": arred(b.mat_conveniada.sum()),
         "priv": arred(b.mat_privada.sum()), "uni": arred(b.unidades.sum()),

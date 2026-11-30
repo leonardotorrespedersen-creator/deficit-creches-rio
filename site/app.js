@@ -42,10 +42,10 @@
   ];
   const DEF_CLASSES = [
     { ate: 0.5, cor: "seq0", rot: "nenhuma" },
-    { ate: 250, cor: "seq1", rot: "1–249" },
-    { ate: 500, cor: "seq2", rot: "250–499" },
-    { ate: 1000, cor: "seq3", rot: "500–999" },
-    { ate: Infinity, cor: "seq4", rot: "1.000 ou mais" },
+    { ate: 100, cor: "seq1", rot: "1–99" },
+    { ate: 250, cor: "seq2", rot: "100–249" },
+    { ate: 500, cor: "seq3", rot: "250–499" },
+    { ate: Infinity, cor: "seq4", rot: "500 ou mais" },
   ];
   const classe = (lista, v) => lista.find((c) => v < c.ate);
   const corCob = (v) => `var(--${classe(COB_CLASSES, v).cor})`;
@@ -56,29 +56,32 @@
   function textos() {
     document.querySelectorAll('[data-k="ano"]').forEach((e) => (e.textContent = D.ano_censo_escolar));
     const maior = [...D.bairros].sort((a, b) => b.def - a.def)[0];
+    const top3 = [...D.bairros].sort((a, b) => b.def - a.def).slice(0, 3);
     el("lede").innerHTML =
       `A meta do Plano Nacional de Educação é ter <strong>metade das crianças de 0 a 3 anos</strong> matriculadas em creche. ` +
-      `No município do Rio, a cobertura é de <strong>${pct(T.cob, 1)}</strong>. ` +
-      `Em <strong>${T.n_abaixo} dos ${T.n_bairros} bairros</strong> ela fica abaixo da meta, e faltam ` +
-      `<strong>${n(T.def_bairros)} vagas</strong> nesses bairros para alcançá-la.`;
+      `O município do Rio está quase lá: <strong>${pct(T.cob_municipio, 1)}</strong>. Mas as vagas não estão onde as crianças moram. ` +
+      `Em <strong>${T.n_abaixo} dos ${T.n_bairros} bairros</strong> a cobertura fica abaixo da meta, e faltam ` +
+      `<strong>${n(T.def_bairros)} vagas</strong> nesses bairros. A maior parte delas em favelas e bairros de renda baixa.`;
     el("tiles").innerHTML = [
-      [pct(T.cob, 1), `das ${n(T.cri)} crianças de 0 a 3 anos estão matriculadas em creche (meta: ${pct(META)})`, ""],
-      [n(T.def_bairros), "vagas faltam nos bairros abaixo da meta", "alerta"],
-      [`${T.n_abaixo} de ${T.n_bairros}`, "bairros têm cobertura abaixo da meta", ""],
-      [n(T.cri_prio), `crianças vivem em ${T.n_prio} bairros abaixo da meta e com renda abaixo da mediana`, ""],
+      [pct(T.cob_municipio, 1), `das ${n(T.cri)} crianças de 0 a 3 anos do município estão matriculadas em creche. A meta é ${pct(META)}.`, ""],
+      [n(T.def_bairros), `vagas faltam nos ${T.n_abaixo} bairros abaixo da meta`, "alerta"],
+      [pct(T.def_prio / T.def_bairros), `dessas vagas faltam em bairros com renda mediana abaixo de ${brl(T.renda_ref)}`, ""],
+      [top3.map((b) => b.nome).join(", "), "são os bairros onde faltam mais vagas", ""],
     ]
       .map(([v, k, c]) => `<div class="tile"><span class="v ${c}">${v}</span><span class="k">${k}</span></div>`)
       .join("");
     el("nota-topo").textContent =
-      `Crianças: Censo Demográfico ${D.ano_censo_demografico} (IBGE). Matrículas: Censo Escolar ${D.ano_censo_escolar} (INEP). ` +
-      `Valores por bairro de residência das crianças e de localização das creches.`;
+      `Crianças: Censo Demográfico ${D.ano_censo_demografico} (IBGE). Matrículas: Censo Escolar ${D.ano_censo_escolar} (INEP), ` +
+      `${n(T.mat_inep)} matrículas em ${n(T.escolas)} escolas.`;
     el("txt-mapa").innerHTML =
       `A cor mostra que parte das crianças de 0 a 3 anos que moram no bairro teria vaga se todas as matrículas em creche do bairro fossem delas. ` +
       `Tons de vermelho estão abaixo da meta de ${pct(META)}; tons de azul, acima. ` +
       `Clique num bairro para ver os números. O maior déficit está em <strong>${maior.nome}</strong>.`;
     el("txt-rank").innerHTML =
       `Vagas que faltam = metade das crianças de 0 a 3 anos do bairro menos as matrículas em creche que já existem nele. ` +
-      `Bairros populosos da Zona Oeste e da Zona Norte concentram a maior parte do déficit.`;
+      `${top3[0].nome} lidera sozinho, com ${n(top3[0].def)} vagas, ${pct(top3[0].def / T.def_bairros)} do total. ` +
+      `Logo atrás vêm favelas que são bairros oficiais, como Maré, Rocinha, Complexo do Alemão e Jacarezinho, ` +
+      `e bairros populosos da Zona Oeste.`;
     el("txt-disp").innerHTML =
       `Cada círculo é um bairro, com área proporcional ao número de crianças de 0 a 3 anos. ` +
       `Em vermelho, os <strong>${T.n_prio} bairros</strong> que estão abaixo da meta e têm renda mediana do responsável pelo domicílio ` +
@@ -335,7 +338,7 @@
         <h3>Fontes</h3>
         <ul>
           <li><strong>Crianças de 0 a 3 anos:</strong> Censo Demográfico 2022 (IBGE), agregados por bairro, faixa de 0 a 4 anos. Os agregados por bairro não trazem idade simples; aplicamos a proporção de 0 a 3 anos dentro de 0 a 4 do município inteiro (${pct(D.fator_0a3, 1)}, tabela SIDRA 9514).</li>
-          <li><strong>Matrículas em creche:</strong> microdados do Censo Escolar ${D.ano_censo_escolar} (INEP), escolas em atividade no município, variável de matrículas na etapa creche.</li>
+          <li><strong>Matrículas em creche:</strong> microdados do Censo Escolar ${D.ano_censo_escolar} (INEP), matrículas na etapa creche de ${n(T.escolas)} escolas do município.</li>
           <li><strong>Renda:</strong> rendimento nominal mediano mensal das pessoas responsáveis pelo domicílio, Censo 2022 (IBGE), por bairro.</li>
           <li><strong>Bairros, RAs e APs:</strong> malha de bairros do Censo 2022 (IBGE) e limites administrativos da Prefeitura do Rio (IPP).</li>
         </ul>
@@ -347,16 +350,23 @@
         <p>Um bairro é marcado como prioritário quando está abaixo da meta e sua renda mediana fica abaixo da mediana entre os ${T.n_bairros} bairros.</p>
       </div>
       <div>
+        <h3>Como cada creche foi localizada</h3>
+        <p>Os microdados de ${D.ano_censo_escolar} não trazem o endereço das escolas. As creches da rede municipal foram localizadas pelas coordenadas da Secretaria Municipal de Educação, cruzando o código de designação que aparece no nome da escola. As demais, pelo bairro do endereço informado ao INEP em 2024 ou 2023, com uma tabela de grafias alternativas e, nos casos ambíguos, consulta ao CEP.</p>
+        <p>Na rede municipal, onde existem as duas fontes, o bairro do endereço coincide com o da coordenada em ${pct(T.validacao)} das ${T.validacao_n} escolas. Quase todas as diferenças são entre bairros vizinhos.</p>
+        <p>${n(T.mat_nao_loc)} matrículas (${pct(T.mat_nao_loc / T.mat_inep, 1)}), de ${T.esc_nao_loc} escolas abertas em ${D.ano_censo_escolar} e sem endereço público, entram no total do município, mas em nenhum bairro.</p>
+      </div>
+      <div>
         <h3>Limites desta análise</h3>
         <ul>
           <li>As matrículas são contadas no bairro da creche, e as crianças no bairro onde moram. Famílias que usam creche perto do trabalho inflam a cobertura de bairros centrais e reduzem a dos bairros de origem. A visão por Área de Planejamento atenua esse efeito.</li>
           <li>As crianças são de 2022 e as matrículas de ${D.ano_censo_escolar}. Com a queda dos nascimentos, o número de crianças hoje tende a ser menor, e a cobertura real, um pouco maior.</li>
+          <li>Endereços de escolas em favelas costumam citar o bairro vizinho (Bonsucesso em vez de Maré, por exemplo). Para creches privadas e conveniadas, isso pode subestimar a oferta em favelas que são bairros oficiais.</li>
           <li>Cobertura mede vagas ocupadas, não a procura. Não inclui a fila de espera da rede municipal.</li>
         </ul>
       </div>
       <div>
         <h3>Reprodutibilidade</h3>
-        <p>Todo o processamento é feito por scripts em Python, do download dos dados oficiais até este site. Os dados por bairro estão disponíveis em CSV no repositório do projeto.</p>
+        <p>Todo o processamento é feito por scripts em Python, do download dos dados oficiais até este site. Os indicadores por bairro e a lista de creches por escola estão em CSV no <a href="https://github.com/leonardotorrespedersen-creator/deficit-creches-rio">repositório do projeto</a>.</p>
         <p class="note">Dados gerados em ${D.gerado_em}.</p>
       </div>`;
     el("rodape").innerHTML = `<span>Onde faltam creches no Rio · análise independente com dados públicos do IBGE, do INEP e da Prefeitura do Rio.</span>`;
